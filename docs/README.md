@@ -18,6 +18,7 @@ User-facing documentation covering features, flows, and API usage from the consu
 | [User Statistics API](functional/stats-api.md) | Viewing summary, distribution, ratings, and year filters |
 | [Movie Search, Resolution and Details](functional/tmdb-service.md) | UUID-only movie identity, search cursor, `movieRef` resolution and provider errors |
 | [Movie Ratings API](functional/movie-ratings-api.md) | Create, update and read movie ratings by movie UUID |
+| [Watchlist](functional/watchlist.md) | Private watchlist: add, remove, list, check, and removal on logging |
 
 ## Technical Docs
 
@@ -48,6 +49,7 @@ Developer-facing documentation covering infrastructure, implementation details, 
 | [Movie Provider Mappings](technical/movie-provider-mappings.md) | Source identity, atomic imports, schema migration and coordinated rollback |
 | [TMDB Movie Provider](technical/tmdb-service.md) | Integration package, separate provider/import DTOs, observation timestamps and generation cache |
 | [Validation Error Sanitization](technical/validation-error-sanitization.md) | Why 422 responses never echo submitted request values |
+| [Watchlist](technical/watchlist.md) | Active entries and watched history, log integration, oblivion purge, pagination |
 
 ## Quick Links
 

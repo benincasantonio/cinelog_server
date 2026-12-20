@@ -6,6 +6,8 @@ The log create and update APIs can change a viewing log and the authenticated us
 
 `LogRepository.create_log()` and `LogRepository.update_log()` use one SQLAlchemy session for the log mutation and optional movie-rating upsert. They commit once after both statements succeed. An exception from either statement closes the session without committing, so PostgreSQL rolls back both changes.
 
+`create_log()` also marks the movie's active watchlist entry watched through `execute_watchlist_mark_watched()` after flushing the log, inside the same commit, and returns `LogCreateResult(log, removed_from_watchlist)`. See [Watchlist — Technical](watchlist.md).
+
 The shared `execute_movie_rating_upsert()` repository primitive does not commit. This lets the direct movie-rating repository retain its existing transaction while log writes include the same upsert in their own transaction.
 
 ## Rating behavior
@@ -27,3 +29,4 @@ After a successful repository commit, `LogService` invalidates the user's cached
 - [Redis Caching](redis-caching.md)
 - [Stats Caching](stats-caching.md)
 - [Log List Query](log-list-query.md)
+- [Watchlist — Technical](watchlist.md)

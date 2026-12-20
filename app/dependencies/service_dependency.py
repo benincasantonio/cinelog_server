@@ -17,6 +17,7 @@ from app.dependencies.repository_dependency import (
     get_notification_repository,
     get_stats_repository,
     get_user_repository,
+    get_watchlist_repository,
 )
 from app.services.auth_rate_limit_service import AuthRateLimitService
 from app.services.auth_service import AuthService
@@ -27,6 +28,7 @@ from app.services.movie_service import MovieService
 from app.services.notification_service import NotificationService
 from app.services.stats_service import StatsService
 from app.services.user_service import UserService
+from app.services.watchlist_service import WatchlistService
 
 
 @lru_cache
@@ -62,9 +64,10 @@ def get_movie_service() -> MovieService:
 
 
 def clear_movie_related_service_dependencies() -> None:
-    """Release movie, log and rating services holding the closed movie provider."""
+    """Release movie, log, rating and watchlist services holding the closed movie provider."""
     get_log_service.cache_clear()
     get_movie_rating_service.cache_clear()
+    get_watchlist_service.cache_clear()
     get_movie_service.cache_clear()
 
 
@@ -94,4 +97,12 @@ def get_notification_service() -> NotificationService:
 def get_stats_service() -> StatsService:
     return StatsService(
         stats_repository=get_stats_repository(),
+    )
+
+
+@lru_cache
+def get_watchlist_service() -> WatchlistService:
+    return WatchlistService(
+        watchlist_repository=get_watchlist_repository(),
+        movie_service=get_movie_service(),
     )

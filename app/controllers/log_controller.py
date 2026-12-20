@@ -10,6 +10,7 @@ from app.schemas.log_schemas import (
     LogCreateResponse,
     LogListRequest,
     LogListResponse,
+    LogResponse,
     LogUpdateRequest,
 )
 from app.services.log_service import LogService
@@ -34,7 +35,7 @@ async def create_log(
     return await log_service.create_log(user_id=user_id, request=request_body)
 
 
-@router.put("/{log_id}", response_model=LogCreateResponse)
+@router.put("/{log_id}", response_model=LogResponse)
 @limiter.limit("10/minute")
 async def update_log(
     request: Request,
@@ -43,7 +44,7 @@ async def update_log(
     request_body: LogUpdateRequest,
     user_id: UUID = Depends(auth_dependency),
     log_service: LogService = Depends(get_log_service),
-) -> LogCreateResponse:
+) -> LogResponse:
     """
     Update an existing viewing log entry.
 

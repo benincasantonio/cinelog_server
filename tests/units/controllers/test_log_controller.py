@@ -18,7 +18,7 @@ from app.utils.error_codes_utils import ErrorCodes
 from app.utils.exceptions_utils import AppException
 
 # Response fields read by cinelog_web. A rename or removal must fail here.
-LOG_RESPONSE_FIELDS = {
+LOG_UPDATE_RESPONSE_FIELDS = {
     "id",
     "movieId",
     "movie",
@@ -28,6 +28,8 @@ LOG_RESPONSE_FIELDS = {
     "watchedWhere",
     "movieRating",
 }
+LOG_RESPONSE_FIELDS = LOG_UPDATE_RESPONSE_FIELDS | {"removedFromWatchlist"}
+LOG_LIST_ITEM_FIELDS = LOG_UPDATE_RESPONSE_FIELDS
 LOG_LIST_FIELDS = {"logs", "totalWatches", "uniqueTitles", "totalRewatches"}
 MOVIE_RESPONSE_FIELDS = {
     "id",
@@ -460,7 +462,7 @@ class TestLogResponseFields:
 
         assert response.status_code == 200
         data = response.json()
-        assert set(data) == LOG_RESPONSE_FIELDS
+        assert set(data) == LOG_UPDATE_RESPONSE_FIELDS
         assert set(data["movie"]) == MOVIE_RESPONSE_FIELDS
 
     @patch.object(get_log_service(), "get_user_logs_by_handle", new_callable=AsyncMock)
@@ -476,5 +478,5 @@ class TestLogResponseFields:
         data = response.json()
         assert set(data) == LOG_LIST_FIELDS
         [item] = data["logs"]
-        assert set(item) == LOG_RESPONSE_FIELDS
+        assert set(item) == LOG_LIST_ITEM_FIELDS
         assert set(item["movie"]) == MOVIE_RESPONSE_FIELDS
