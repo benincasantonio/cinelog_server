@@ -33,7 +33,7 @@ Controllers receive services through FastAPI `Depends(...)`.
 
 E2E tests patch `provider_dependency.get_movie_provider` to return a deterministic fake. They clear cached service compositions before and after using the fake; patching this factory is different from overriding a FastAPI dependency, because service factories call it directly. No production test-mode setting or TMDB-method patch is needed.
 
-Shutdown calls `clear_movie_related_service_dependencies()` to discard movie/log/rating compositions holding the closed provider. Infrastructure connections live in `app/infrastructure/` as the PostgreSQL module and shared `RedisClient`.
+Shutdown calls `clear_movie_related_service_dependencies()` to discard movie/log/rating/watchlist compositions holding the closed provider. Infrastructure connections live in `app/infrastructure/` as the PostgreSQL module and shared `RedisClient`.
 
 ## Endpoint Usage
 

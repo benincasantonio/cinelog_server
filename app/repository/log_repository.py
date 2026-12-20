@@ -11,8 +11,10 @@ from sqlalchemy import ColumnElement, and_, select
 from app.models.log_model import Log
 from app.models.movie_model import Movie
 from app.models.movie_rating_model import MovieRating
+from app.repository.log_repository_protocol import LogCreateResult
 from app.repository.movie_rating_repository import execute_movie_rating_upsert
 from app.repository.repository_base import RepositoryBase
+from app.repository.watchlist_repository import execute_watchlist_mark_watched
 from app.schemas.log_schemas import LogCreateRequest, LogUpdateRequest
 from app.utils.datetime_utils import date_end_utc, date_start_utc, to_utc_datetime
 
@@ -20,8 +22,8 @@ from app.utils.datetime_utils import date_end_utc, date_start_utc, to_utc_dateti
 class LogRepository(RepositoryBase):
     """Repository class for PostgreSQL log operations."""
 
-    async def create_log(self, user_id: UUID, create_log_request: LogCreateRequest) -> Log:
-        """Create a new viewing log in PostgreSQL."""
+    async def create_log(self, user_id: UUID, create_log_request: LogCreateRequest) -> LogCreateResult:
+        """Create a viewing log, its optional rating and the watchlist resolution in one transaction."""
 
         async with self._session_provider() as session:
             log = Log(
@@ -40,9 +42,16 @@ class LogRepository(RepositoryBase):
                     rating=create_log_request.rating,
                     preserve_existing_comment=True,
                 )
+            await session.flush()
+            removed_from_watchlist = await execute_watchlist_mark_watched(
+                session,
+                user_id=user_id,
+                movie_id=create_log_request.movie_id,
+                log_id=log.id,
+            )
             await session.commit()
             await session.refresh(log)
-            return log
+            return LogCreateResult(log=log, removed_from_watchlist=removed_from_watchlist)
 
     async def find_log_by_id(self, log_id: UUID, user_id: UUID) -> Log | None:
         """Find an active log by ID owned by the given user."""

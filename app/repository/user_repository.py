@@ -9,7 +9,9 @@ from uuid import UUID
 from sqlalchemy import func, or_, select
 
 from app.models.user_model import User
+from app.repository.notification_repository import execute_actor_notification_purge
 from app.repository.repository_base import RepositoryBase
+from app.repository.watchlist_repository import execute_watchlist_purge
 from app.schemas.user_schemas import UserCreateRequest
 from app.types import DEFAULT_LOCALE
 from app.utils.auth_utils import normalize_email_identifier
@@ -117,13 +119,11 @@ class UserRepository(RepositoryBase):
             return True
 
     async def delete_user_oblivion(self, user_id: UUID) -> bool:
-        """Obliterate user PII and soft-delete the active row."""
+        """Obliterate user PII, purge dependent personal data and soft-delete the active row atomically."""
 
         async with self._session_provider() as session:
-            statement = select(User).where(
-                User.id == user_id,
-                User.active(),
-            )
+            # Lock first so concurrent watchlist adds finish before the purge or see the deletion.
+            statement = select(User).where(User.id == user_id, User.active()).with_for_update()
             result = await session.execute(statement)
             user = result.scalar_one_or_none()
             if user is None:
@@ -142,6 +142,10 @@ class UserRepository(RepositoryBase):
             user.deleted = True
             user.deleted_at = datetime.now(UTC)
             user.updated_at = datetime.now(UTC)
+            # Persist the deletion before purging, independently of the session's autoflush setting.
+            await session.flush()
+            await execute_watchlist_purge(session, user_id=user_id)
+            await execute_actor_notification_purge(session, actor_id=user_id)
             await session.commit()
             return True
 

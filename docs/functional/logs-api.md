@@ -57,6 +57,10 @@ An empty list returns:
 
 The log and rating changes are atomic. If either database write fails, neither change is saved.
 
+## Watchlist removal
+
+Creating a log for a movie in the caller's [watchlist](watchlist.md) removes it from the watchlist in the same transaction, whatever the log's `dateWatched`. The response includes `removedFromWatchlist`: `true` when this log removed a watchlist entry, otherwise `false`. Update responses don't include the field, and deleting a log never puts the movie back in the watchlist.
+
 ### Create example
 
 `movieId` is the Cinelog movie UUID. A search result that only has a `movieRef` must be resolved with `POST /v1/movies/resolve` first; creating a log never imports a movie.
@@ -130,6 +134,7 @@ Log responses identify the movie only by `movieId` (and `movie.id` in the nested
 - [Authentication](authentication.md) — cookie and CSRF setup
 - [Rate Limiting](rate-limiting.md) — per-endpoint limits and 429 behavior
 - [User Statistics API](stats-api.md) — viewing statistics and year filters
+- [Watchlist](watchlist.md) — logging a movie removes it from the watchlist
 - [Atomic Log and Rating Writes (technical)](../technical/log-rating-writes.md) — transaction and text-preservation behavior
 - [Log List Query (technical)](../technical/log-list-query.md) — PostgreSQL joins and response caching
 - [Stats Caching (technical)](../technical/stats-caching.md) — how log writes invalidate cached stats

@@ -27,6 +27,7 @@ from app.models.movie_rating_model import MovieRating  # noqa: E402, F401
 from app.models.notification_model import Notification  # noqa: E402, F401
 from app.models.user_follow_model import UserFollow  # noqa: E402, F401
 from app.models.user_model import User  # noqa: E402, F401
+from app.models.watchlist_item_model import WatchlistItem  # noqa: E402, F401
 
 config = context.config
 

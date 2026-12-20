@@ -16,6 +16,8 @@ from app.repository.stats_repository import StatsRepository
 from app.repository.stats_repository_protocol import StatsRepositoryProtocol
 from app.repository.user_repository import UserRepository
 from app.repository.user_repository_protocol import UserRepositoryProtocol
+from app.repository.watchlist_repository import WatchlistRepository
+from app.repository.watchlist_repository_protocol import WatchlistRepositoryProtocol
 
 
 @lru_cache
@@ -65,3 +67,10 @@ def get_stats_repository() -> StatsRepositoryProtocol:
     """Return the PostgreSQL cross-table stats read repository."""
 
     return StatsRepository()
+
+
+@lru_cache
+def get_watchlist_repository() -> WatchlistRepositoryProtocol:
+    """Return the PostgreSQL watchlist repository."""
+
+    return WatchlistRepository()
