@@ -67,3 +67,6 @@ from app.types.user_validation import (
 from app.types.user_validation import (
     validate_profile_visibility as validate_profile_visibility,
 )
+from app.types.watchlist_types import (
+    WatchlistRemovalReason as WatchlistRemovalReason,
+)

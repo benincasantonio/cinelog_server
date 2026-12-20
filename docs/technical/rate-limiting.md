@@ -38,6 +38,7 @@ limiter = Limiter(
     storage_uri=_redis_config["url"],
     headers_enabled=True,
     retry_after="delta-seconds",
+    key_style="endpoint",
 )
 ```
 
@@ -45,6 +46,7 @@ limiter = Limiter(
 - `storage_uri` — points to the Redis instance (shared state across workers)
 - `headers_enabled=True` — injects `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` headers on every response
 - `retry_after="delta-seconds"` — sets the `Retry-After` header to seconds remaining until the limit resets
+- `key_style="endpoint"` — counts requests per route handler. slowapi's default (`"url"`) counts per concrete path, so every `{movie_id}`, `{log_id}` or `{handle}` value would get its own allowance, and different methods on the same path would share one
 
 ### Client Identification (`app/utils/rate_limit_utils.py`)
 

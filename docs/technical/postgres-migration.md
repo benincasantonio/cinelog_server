@@ -215,6 +215,8 @@ The PostgreSQL user repository mirrors the Mongo oblivion workflow by overwritin
 - `handle -> deleted_<uuid>`
 - `bio`, `password_hash`, `reset_password_code`, `reset_password_expires`, `date_of_birth` -> `NULL`
 - `deleted = TRUE`, `deleted_at = now()`
+- every `watchlist_items` row of the user is hard-deleted in the same transaction (see [Watchlist — Technical](watchlist.md))
+- every notification the user caused (`actor_id`) is hard-deleted in the same transaction, because its `body` contains their name
 
 ### Data migration script
 

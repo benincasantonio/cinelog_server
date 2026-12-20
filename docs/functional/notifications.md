@@ -37,7 +37,7 @@ Every notification contains common presentation and read-state fields:
 }
 ```
 
-`actor` is `null` when an event has no actor or that account has been deleted. `availableActions` is always present. The generic inbox currently returns an empty list; later notification domains may expose registered actions when their underlying workflow still permits them.
+`actor` is `null` when an event has no actor or that account has been deleted. When an account is permanently erased, the notifications it caused are removed from other users' inboxes. `availableActions` is always present. The generic inbox currently returns an empty list; later notification domains may expose registered actions when their underlying workflow still permits them.
 
 ## List the Inbox
 
