@@ -5,7 +5,14 @@ from uuid import uuid4
 import pytest
 
 from app.models.movie_model import Movie
-from app.schemas.log_schemas import LogCreateRequest, LogListRequest, LogListResponse, LogUpdateRequest
+from app.repository.log_repository_protocol import LogCreateResult
+from app.schemas.log_schemas import (
+    LogCreateRequest,
+    LogListRequest,
+    LogListResponse,
+    LogResponse,
+    LogUpdateRequest,
+)
 from app.services.log_service import LogService
 from app.utils.error_codes_utils import ErrorCodes
 from app.utils.exceptions_utils import AppException
@@ -83,7 +90,7 @@ class TestLogService:
         mock_log.viewing_notes = "Great movie!"
         mock_log.watched_where = "cinema"
 
-        mock_log_repository.create_log.return_value = mock_log
+        mock_log_repository.create_log.return_value = LogCreateResult(log=mock_log, removed_from_watchlist=False)
 
         # Execute
         request = LogCreateRequest(
@@ -100,6 +107,7 @@ class TestLogService:
         assert result.movie_id == "movie123"
         assert result.movie.title == "Test Movie"
         assert result.movie_rating == 9
+        assert result.removed_from_watchlist is False
         mock_movie_service.get_active_movie.assert_awaited_once_with(mock_movie.id)
         mock_log_repository.create_log.assert_awaited_once()
 
@@ -147,7 +155,7 @@ class TestLogService:
         mock_log.date_watched = date(2024, 1, 15)
         mock_log.viewing_notes = None
         mock_log.watched_where = "cinema"
-        mock_log_repository.create_log.return_value = mock_log
+        mock_log_repository.create_log.return_value = LogCreateResult(log=mock_log, removed_from_watchlist=False)
 
         request = LogCreateRequest(movie_id=mock_movie.id, date_watched=date(2024, 1, 15), watched_where="cinema")
         result = await log_service.create_log(user_id, request)
@@ -180,7 +188,7 @@ class TestLogService:
         mock_log.viewing_notes = None
         mock_log.watched_where = "streaming"
 
-        mock_log_repository.create_log.return_value = mock_log
+        mock_log_repository.create_log.return_value = LogCreateResult(log=mock_log, removed_from_watchlist=False)
 
         request = LogCreateRequest.model_validate(
             {
@@ -228,6 +236,8 @@ class TestLogService:
 
         assert result.viewing_notes == "Updated notes"
         assert result.movie_rating == 8
+        assert type(result) is LogResponse
+        assert "removed_from_watchlist" not in result.model_dump()
         mock_log_repository.update_log.assert_awaited_once()
 
     @pytest.mark.asyncio

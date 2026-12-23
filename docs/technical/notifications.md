@@ -68,7 +68,7 @@ Within a supplied session, creation results are provisional until its owner comm
 result only after commit, making a future publisher able to distinguish creation from suppression. No publisher,
 queue, or delivery mechanism is introduced here.
 
-The cooldown deliberately relies on retained history: permanently deleting it would remove suppression evidence.
+The cooldown deliberately relies on retained history: permanently deleting it would remove suppression evidence. Account oblivion is the exception: `execute_actor_notification_purge()` hard-deletes every notification the erased user caused, because `body` contains their name. A deleted user cannot follow anyone, so no cooldown is needed.
 Any future inbox retention cleanup must preserve seven days of evidence or add an independent durable record first.
 Application startup and rate-limiter Redis dependencies are unchanged; this change removes notification cooldown
 cache access only.

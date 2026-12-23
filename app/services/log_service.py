@@ -13,6 +13,7 @@ from app.schemas.log_schemas import (
     LogListItem,
     LogListRequest,
     LogListResponse,
+    LogResponse,
     LogUpdateRequest,
 )
 from app.schemas.movie_schemas import MovieResponse
@@ -62,7 +63,8 @@ class LogService:
         """
         movie: Movie = await self.movie_service.get_active_movie(request.movie_id)
 
-        log = await self.log_repository.create_log(user_id=user_id, create_log_request=request)
+        result = await self.log_repository.create_log(user_id=user_id, create_log_request=request)
+        log = result.log
 
         await self.log_list_cache_service.invalidate_user(user_id)
         await self.stats_cache_service.invalidate_user_stats(user_id)
@@ -76,6 +78,7 @@ class LogService:
             poster_path=movie.poster_path,
             watched_where=log.watched_where,
             movie_rating=request.rating,
+            removed_from_watchlist=result.removed_from_watchlist,
         )
 
     async def update_log(
@@ -83,7 +86,7 @@ class LogService:
         user_id: UUID,
         log_id: UUID,
         request: LogUpdateRequest,
-    ) -> LogCreateResponse:
+    ) -> LogResponse:
         """Update an existing log entry."""
         log = await self.log_repository.update_log(log_id=log_id, user_id=user_id, update_request=request)
 
@@ -97,7 +100,7 @@ class LogService:
 
         await self.stats_cache_service.invalidate_user_stats(user_id)
 
-        return LogCreateResponse(
+        return LogResponse(
             id=str(log.id),
             movie_id=str(log.movie_id),
             movie=self._map_movie_to_response(movie),

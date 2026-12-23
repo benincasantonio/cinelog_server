@@ -22,4 +22,7 @@ limiter = Limiter(
     storage_uri=_redis_config["url"],
     headers_enabled=True,
     retry_after="delta-seconds",
+    # Count requests per route handler. The default ("url") keys on the concrete path, which gives
+    # every path parameter value its own allowance and shares one between methods on the same path.
+    key_style="endpoint",
 )

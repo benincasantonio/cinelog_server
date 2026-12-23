@@ -43,7 +43,16 @@ from tests.fakes.movie_provider import FakeMovieProvider  # noqa: E402
 # existing environment variables by default.
 load_dotenv()
 
-POSTGRES_TABLES = ("user_follows", "notifications", "logs", "movie_ratings", "movie_providers", "movies", "users")
+POSTGRES_TABLES = (
+    "watchlist_items",
+    "user_follows",
+    "notifications",
+    "logs",
+    "movie_ratings",
+    "movie_providers",
+    "movies",
+    "users",
+)
 
 
 class RegistrationAwareAsyncClient:
@@ -76,6 +85,7 @@ def _clear_dependency_caches() -> None:
         get_notification_repository,
         get_stats_repository,
         get_user_repository,
+        get_watchlist_repository,
     )
     from app.dependencies.service_dependency import (
         get_auth_service,
@@ -86,6 +96,7 @@ def _clear_dependency_caches() -> None:
         get_notification_service,
         get_stats_service,
         get_user_service,
+        get_watchlist_service,
     )
 
     for provider in (
@@ -97,6 +108,7 @@ def _clear_dependency_caches() -> None:
         get_notification_service,
         get_stats_service,
         get_user_service,
+        get_watchlist_service,
         get_follow_repository,
         get_log_repository,
         get_movie_rating_repository,
@@ -104,6 +116,7 @@ def _clear_dependency_caches() -> None:
         get_notification_repository,
         get_stats_repository,
         get_user_repository,
+        get_watchlist_repository,
     ):
         provider.cache_clear()
 

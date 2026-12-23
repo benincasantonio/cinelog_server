@@ -114,11 +114,13 @@ def _create_request(
 async def test_create_log_persists_row(repository: LogRepository, seed_session: AsyncSession):
     user, movie, _ = await _seed_fk_entities(seed_session)
 
-    log = await repository.create_log(
+    result = await repository.create_log(
         user.id,
         _create_request(movie.id),
     )
+    log = result.log
 
+    assert result.removed_from_watchlist is False
     assert log.id is not None
     assert log.user_id == user.id
     assert log.movie_id == movie.id
@@ -132,10 +134,12 @@ async def test_create_log_persists_row(repository: LogRepository, seed_session: 
 async def test_create_log_atomically_creates_rating(repository: LogRepository, seed_session: AsyncSession):
     user, movie, _ = await _seed_fk_entities(seed_session)
 
-    log = await repository.create_log(
-        user.id,
-        _create_request(movie.id, rating=9),
-    )
+    log = (
+        await repository.create_log(
+            user.id,
+            _create_request(movie.id, rating=9),
+        )
+    ).log
 
     rating = await seed_session.scalar(
         select(MovieRating).where(MovieRating.user_id == user.id, MovieRating.movie_id == movie.id)

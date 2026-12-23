@@ -21,7 +21,9 @@ class LogCreateRequest(BaseSchema):
     rating: RatingInt | None = Field(None, description="Optional movie rating (1-10)")
 
 
-class LogCreateResponse(BaseSchema):
+class LogResponse(BaseSchema):
+    """A viewing log as returned by create and update."""
+
     id: str = Field(..., description="Unique identifier of the log entry")
     movie_id: str = Field(..., description="Unique identifier of the movie")
     movie: MovieResponse = Field(..., description="Details of the movie")
@@ -33,6 +35,15 @@ class LogCreateResponse(BaseSchema):
         description="Where the movie was watched (e.g., Cinema, Home Video, Streaming etc.)",
     )
     movie_rating: RatingInt | None = Field(None, description="Movie rating applied by this request")
+
+
+class LogCreateResponse(LogResponse):
+    """A created viewing log and its watchlist side effect."""
+
+    removed_from_watchlist: bool = Field(
+        default=False,
+        description="Whether creating this log marked the movie's active watchlist entry as watched",
+    )
 
 
 class LogUpdateRequest(BaseSchema):
