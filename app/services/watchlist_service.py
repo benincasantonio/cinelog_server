@@ -6,7 +6,7 @@ from uuid import UUID
 from app.config.watchlist_config import watchlist_list_cursor_scope
 from app.models.movie_model import Movie
 from app.models.watchlist_item_model import WatchlistItem
-from app.repository.watchlist_repository_protocol import WatchlistRepositoryProtocol
+from app.repository.watchlist_repository_protocol import WatchlistRepositoryProtocol, WatchlistUserUnavailableError
 from app.schemas.watchlist_schemas import (
     WatchlistItemResponse,
     WatchlistListRequest,
@@ -38,7 +38,10 @@ class WatchlistService:
         """Idempotently add an active catalog movie; re-adding keeps the original add time."""
 
         movie = await self.movie_service.get_active_movie(movie_id)
-        await self.watchlist_repository.add_item(user_id, movie.id)
+        try:
+            await self.watchlist_repository.add_item(user_id, movie.id)
+        except WatchlistUserUnavailableError as exc:
+            raise AppException(ErrorCodes.USER_NOT_FOUND) from exc
 
     async def remove_movie(self, user_id: UUID, movie_id: UUID) -> None:
         """Idempotently remove the active entry; unknown movies are a no-op."""

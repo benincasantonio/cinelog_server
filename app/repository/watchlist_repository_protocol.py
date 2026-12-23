@@ -10,6 +10,10 @@ from app.models.watchlist_item_model import WatchlistItem
 from app.types import TimestampUUIDCursor
 
 
+class WatchlistUserUnavailableError(Exception):
+    """Raised when an entry cannot be added because its user is missing or deleted."""
+
+
 @dataclass(frozen=True)
 class WatchlistPage:
     """One page of active entries with their active movies."""
@@ -22,7 +26,10 @@ class WatchlistRepositoryProtocol(Protocol):
     """Persistence operations for a user's watchlist."""
 
     async def add_item(self, user_id: UUID, movie_id: UUID) -> bool:
-        """Idempotently create an active entry; return whether a new entry was inserted."""
+        """Idempotently create an active entry; return whether a new entry was inserted.
+
+        Raises ``WatchlistUserUnavailableError`` when the user is missing or deleted.
+        """
 
     async def remove_active_item(self, user_id: UUID, movie_id: UUID) -> None:
         """Idempotently hard-delete the active entry, leaving watched history untouched."""

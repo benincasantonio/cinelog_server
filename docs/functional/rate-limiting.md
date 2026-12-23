@@ -26,6 +26,8 @@ The Cinelog API enforces rate limits on authentication and key data endpoints to
 | `PUT /v1/watchlist/{movieId}` | 60 requests per minute |
 | `DELETE /v1/watchlist/{movieId}` | 60 requests per minute |
 
+Each limit covers all requests to that endpoint, whatever IDs or handles are in the path: adding 60 different movies to the watchlist in a minute uses the whole `PUT /v1/watchlist/{movieId}` allowance. Different methods on the same path are counted separately.
+
 Some authentication endpoints apply multiple rate-limit layers. `POST /v1/auth/login`, `POST /v1/auth/forgot-password`, and `POST /v1/auth/reset-password` can also be blocked by anonymous-session or email-hash account buckets before the outer IP window is exhausted.
 
 ## Client Identification

@@ -67,7 +67,7 @@ All routes are registered under the `/v1/` prefix:
 - Each repository has a `Protocol` interface in `app/repository/*_repository_protocol.py` that services type-hint against
 - Repository methods are instance methods; services should not call repository classes statically
 - `FollowRepository` implements `FollowRepositoryProtocol` for idempotent follow mutations, active-user relationship reads, and profile follow summaries
-- `LogRepository.create_log()` returns `LogCreateResult` and, in the same commit as the log, marks the movie's active watchlist entry watched via the session-scoped `execute_watchlist_mark_watched()` helper. `UserRepository.delete_user_oblivion()` purges watchlist rows via `execute_watchlist_purge()`. See [Watchlist](docs/technical/watchlist.md).
+- `LogRepository.create_log()` returns `LogCreateResult` and, in the same commit as the log, marks the movie's active watchlist entry watched via the session-scoped `execute_watchlist_mark_watched()` helper. `UserRepository.delete_user_oblivion()` purges watchlist rows via `execute_watchlist_purge()` and the notifications the user caused via `execute_actor_notification_purge()`. See [Watchlist](docs/technical/watchlist.md).
 - `FollowService` owns one request-local transaction for a new follow, its durable cooldown check, and required notification. Follow/notification creation methods accept a caller-owned session without committing it; standalone calls retain repository-owned transactions. See [Following](docs/technical/following.md).
 
 **Error Handling:**
@@ -308,7 +308,7 @@ HTTP request/response schemas use `BaseSchema` for camelCase alias generation (`
 The user repository provides two deletion strategies:
 
 - `delete_user()`: Soft delete (sets `deleted=True`)
-- `delete_user_oblivion()`: GDPR-compliant deletion that obscures all user information
+- `delete_user_oblivion()`: GDPR-compliant deletion that obscures all user information and hard-deletes the user's watchlist and the notifications they caused
 
 ## TMDB Integration
 

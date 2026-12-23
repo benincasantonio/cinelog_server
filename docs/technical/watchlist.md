@@ -31,7 +31,7 @@ Constraints and indexes:
 
 | Event | Effect |
 |---|---|
-| `PUT /v1/watchlist/{movieId}` | `INSERT … ON CONFLICT DO NOTHING` against the partial unique index. Duplicate and concurrent adds keep one row and its original `created_at`. |
+| `PUT /v1/watchlist/{movieId}` | `INSERT … ON CONFLICT DO NOTHING` against the partial unique index. Duplicate and concurrent adds keep one row and its original `created_at`. A missing or deleted user is rejected with `404 USER_NOT_FOUND`. |
 | `DELETE /v1/watchlist/{movieId}` | Hard-deletes the active row only. History rows are never manually removed. |
 | `POST /v1/logs/` | Updates the active row to `removed_at = now()`, `removal_reason = 'watched'`, `log_id = <new log>` |
 | Log deleted | Log deletion is a hard delete; the FK sets `log_id` to `NULL`. The entry stays watched history and is not reopened. |
@@ -41,6 +41,10 @@ Constraints and indexes:
 | User or movie hard-deleted | Rows cascade. |
 
 For statistics, an add-to-watch interval is `created_at → removed_at` on rows with `removal_reason = 'watched'`. `log_id` gives the viewing's `date_watched`; a `NULL` `log_id` on a watched row means the resolving log was deleted.
+
+### Adds and account deletion
+
+Access tokens outlive account deletion, so `add_item()` checks that the user is active in the same transaction as the insert, holding a `FOR SHARE` lock on the user row. `delete_user_oblivion()` takes `FOR UPDATE` on that row before purging. An add therefore either commits first and is purged, or waits and is rejected; it cannot leave a row behind the purge.
 
 ## Log integration
 

@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 
 from app.config.watchlist_config import watchlist_list_cursor_scope
-from app.repository.watchlist_repository_protocol import WatchlistPage
+from app.repository.watchlist_repository_protocol import WatchlistPage, WatchlistUserUnavailableError
 from app.schemas.watchlist_schemas import WatchlistListRequest
 from app.services.watchlist_service import WatchlistService
 from app.types import TimestampUUIDCursor
@@ -75,6 +75,17 @@ class TestAddMovie:
 
         assert exc_info.value.error == ErrorCodes.MOVIE_NOT_FOUND
         mock_repository.add_item.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_deleted_user_is_not_found(self, service, mock_repository, mock_movie_service):
+        movie = _movie()
+        mock_movie_service.get_active_movie.return_value = movie
+        mock_repository.add_item.side_effect = WatchlistUserUnavailableError
+
+        with pytest.raises(AppException) as exc_info:
+            await service.add_movie(uuid4(), movie.id)
+
+        assert exc_info.value.error == ErrorCodes.USER_NOT_FOUND
 
 
 class TestRemoveMovie:

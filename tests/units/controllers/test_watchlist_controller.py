@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 
 import app.config.rate_limiter as rate_limiter_module
@@ -189,3 +190,32 @@ def test_endpoints_have_rate_limits(endpoint: str):
     assert len(route_limits) == 1
     assert route_limits[0].limit.amount == 60
     assert route_limits[0].limit.get_expiry() == 60
+
+
+@pytest.fixture
+def client_as_user(user_id):
+    """Authenticate like the real dependency, which also sets the user-scoped rate-limit key."""
+
+    def _authenticate(request: Request):
+        request.state.user_id = str(user_id)
+        return user_id
+
+    app.dependency_overrides[auth_dependency] = _authenticate
+    return TestClient(app)
+
+
+@patch.object(get_watchlist_service(), "remove_movie", new_callable=AsyncMock)
+@patch.object(get_watchlist_service(), "add_movie", new_callable=AsyncMock)
+def test_rate_limit_counts_all_movies_and_separates_methods(mock_add, mock_remove, client_as_user):
+    for _ in range(60):
+        assert client_as_user.put(f"/v1/watchlist/{uuid4()}", **_csrf_request_kwargs()).status_code == 204
+
+    movie_id = uuid4()
+    blocked = client_as_user.put(f"/v1/watchlist/{movie_id}", **_csrf_request_kwargs())
+    other_method = client_as_user.delete(f"/v1/watchlist/{movie_id}", **_csrf_request_kwargs())
+
+    assert blocked.status_code == 429
+    assert blocked.json()["error_code_name"] == "RATE_LIMIT_EXCEEDED"
+    assert mock_add.await_count == 60
+    assert other_method.status_code == 204
+    mock_remove.assert_awaited_once()

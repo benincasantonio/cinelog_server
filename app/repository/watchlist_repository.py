@@ -9,9 +9,10 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.movie_model import Movie
+from app.models.user_model import User
 from app.models.watchlist_item_model import WatchlistItem
 from app.repository.repository_base import RepositoryBase
-from app.repository.watchlist_repository_protocol import WatchlistPage
+from app.repository.watchlist_repository_protocol import WatchlistPage, WatchlistUserUnavailableError
 from app.types import TimestampUUIDCursor, WatchlistRemovalReason
 
 
@@ -59,6 +60,14 @@ class WatchlistRepository(RepositoryBase):
         """Insert an active entry unless one exists; the original add time is kept."""
 
         async with self._session_provider() as session:
+            # The shared lock conflicts with account deletion's row lock, so an add either commits
+            # before the watchlist purge (and is purged) or sees the user as deleted.
+            active_user_id = await session.scalar(
+                select(User.id).where(User.id == user_id, User.active()).with_for_update(read=True)
+            )
+            if active_user_id is None:
+                raise WatchlistUserUnavailableError
+
             # created_at comes from PostgreSQL so seek pagination stays ordered across API instances.
             statement = (
                 insert(WatchlistItem)

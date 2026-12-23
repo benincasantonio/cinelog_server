@@ -17,11 +17,13 @@ from app.models.base_model import Base
 from app.models.log_model import Log
 from app.models.movie_model import Movie
 from app.models.movie_provider_mapping_model import MovieProviderMapping
+from app.models.notification_model import Notification
 from app.models.user_model import User
 from app.models.watchlist_item_model import WatchlistItem
 from app.repository.log_repository import LogRepository
 from app.repository.user_repository import UserRepository
 from app.repository.watchlist_repository import WatchlistRepository
+from app.repository.watchlist_repository_protocol import WatchlistUserUnavailableError
 from app.schemas.log_schemas import LogCreateRequest
 from app.types import TimestampUUIDCursor
 
@@ -391,3 +393,110 @@ async def test_soft_delete_user_keeps_watchlist_rows(
     assert await UserRepository(session_provider=session_provider).delete_user(user.id) is True
 
     assert len(await _rows(seed_session, user.id)) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("deletion", ["delete_user", "delete_user_oblivion"])
+async def test_add_item_rejects_deleted_user(
+    session_provider, repository: WatchlistRepository, seed_session: AsyncSession, deletion: str
+):
+    user, _, movie, _ = await _seed(seed_session)
+    assert await getattr(UserRepository(session_provider=session_provider), deletion)(user.id) is True
+
+    with pytest.raises(WatchlistUserUnavailableError):
+        await repository.add_item(user.id, movie.id)
+
+    assert await _rows(seed_session, user.id) == []
+
+
+@pytest.mark.asyncio
+async def test_add_item_rejects_unknown_user(repository: WatchlistRepository, seed_session: AsyncSession):
+    _, _, movie, _ = await _seed(seed_session)
+
+    with pytest.raises(WatchlistUserUnavailableError):
+        await repository.add_item(uuid4(), movie.id)
+
+
+def _gated_provider(session_factory, before_commit: asyncio.Event, may_commit: asyncio.Event):
+    """Provide sessions that pause right before committing, keeping their locks held."""
+
+    @asynccontextmanager
+    async def _provider():
+        async with session_factory() as session:
+            commit = session.commit
+
+            async def _gated_commit():
+                before_commit.set()
+                await may_commit.wait()
+                await commit()
+
+            session.commit = _gated_commit
+            yield session
+
+    return _provider
+
+
+async def _assert_blocked(task: asyncio.Task) -> None:
+    done, _ = await asyncio.wait({task}, timeout=0.3)
+    assert not done, "expected the operation to wait for the user row lock"
+
+
+@pytest.mark.asyncio
+async def test_oblivion_purges_an_add_that_was_in_flight(session_factory, session_provider, seed_session: AsyncSession):
+    user, _, movie, _ = await _seed(seed_session)
+    before_commit, may_commit = asyncio.Event(), asyncio.Event()
+    slow_repository = WatchlistRepository(_gated_provider(session_factory, before_commit, may_commit))
+
+    add = asyncio.create_task(slow_repository.add_item(user.id, movie.id))
+    await before_commit.wait()
+    oblivion = asyncio.create_task(UserRepository(session_provider=session_provider).delete_user_oblivion(user.id))
+    await _assert_blocked(oblivion)
+    may_commit.set()
+
+    assert await add is True
+    assert await oblivion is True
+    assert await _rows(seed_session, user.id) == []
+
+
+@pytest.mark.asyncio
+async def test_add_waiting_on_oblivion_is_rejected(
+    session_factory, repository: WatchlistRepository, seed_session: AsyncSession
+):
+    user, _, movie, _ = await _seed(seed_session)
+    before_commit, may_commit = asyncio.Event(), asyncio.Event()
+    slow_users = UserRepository(_gated_provider(session_factory, before_commit, may_commit))
+
+    oblivion = asyncio.create_task(slow_users.delete_user_oblivion(user.id))
+    await before_commit.wait()
+    add = asyncio.create_task(repository.add_item(user.id, movie.id))
+    await _assert_blocked(add)
+    may_commit.set()
+
+    assert await oblivion is True
+    with pytest.raises(WatchlistUserUnavailableError):
+        await add
+    assert await _rows(seed_session, user.id) == []
+
+
+@pytest.mark.asyncio
+async def test_oblivion_purges_notifications_the_user_caused(session_provider, seed_session: AsyncSession):
+    user, other, _, _ = await _seed(seed_session)
+    third = _user("third")
+    await _add(seed_session, third)
+    seed_session.add_all(
+        Notification(
+            recipient_id=other.id,
+            actor_id=actor.id,
+            type="follow.started",
+            title="New follower",
+            body=f"{actor.handle} started following you.",
+            deleted=deleted,
+        )
+        for actor, deleted in [(user, False), (user, True), (third, False)]
+    )
+    await seed_session.commit()
+
+    assert await UserRepository(session_provider=session_provider).delete_user_oblivion(user.id) is True
+
+    bodies = await seed_session.scalars(select(Notification.body).where(Notification.recipient_id == other.id))
+    assert list(bodies) == ["third started following you."]

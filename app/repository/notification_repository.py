@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import cast
 from uuid import UUID
 
-from sqlalchemy import CursorResult, and_, func, or_, select, update
+from sqlalchemy import CursorResult, and_, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -21,6 +21,15 @@ from app.repository.notification_repository_protocol import (
 from app.repository.repository_base import RepositoryBase
 from app.schemas.notification_schemas import NotificationCreateData
 from app.types import NotificationType, TimestampUUIDCursor
+
+
+async def execute_actor_notification_purge(session: AsyncSession, *, actor_id: UUID) -> None:
+    """Hard-delete every notification a user caused, in an existing transaction.
+
+    The rendered ``body`` contains the actor's name, so hiding the actor is not enough for erasure.
+    """
+
+    await session.execute(delete(Notification).where(Notification.actor_id == actor_id))
 
 
 class NotificationRepository(RepositoryBase):

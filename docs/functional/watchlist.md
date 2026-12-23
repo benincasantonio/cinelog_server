@@ -29,6 +29,7 @@ Returns `204 No Content`. The operation is idempotent: adding a movie that is al
 | Status | Error code | When |
 |--------|-----------|------|
 | `404` | `MOVIE_NOT_FOUND` | The UUID is unknown, or the movie was removed from the catalog |
+| `404` | `USER_NOT_FOUND` | The account has been deleted but the session is still valid |
 | `422` | — | `movieId` is not a UUID |
 
 ## Remove a movie
